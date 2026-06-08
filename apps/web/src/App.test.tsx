@@ -32,7 +32,7 @@ describe('App shell', () => {
     });
 
     const tabsNav = screen.getByRole('navigation', { name: /예시 선택/ });
-    expect(within(tabsNav).getByRole('button', { name: /Fruit Shop/ })).toBeInTheDocument();
+    expect(within(tabsNav).queryByRole('button', { name: /Fruit Shop/ })).not.toBeInTheDocument();
     expect(within(tabsNav).getByRole('button', { name: /Select Shop/ })).toBeInTheDocument();
     expect(within(tabsNav).getByRole('button', { name: /포인트팡/ })).toBeInTheDocument();
   });
@@ -44,6 +44,6 @@ describe('App shell', () => {
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
 
-    expect(screen.getByRole('heading', { level: 2, name: 'Fruit Shop' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Select Shop' })).toBeInTheDocument();
   });
 });
