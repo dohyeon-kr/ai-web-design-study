@@ -133,6 +133,7 @@ function LiveOrFallbackFrame({ src, example }: { src: string; example: ExampleSl
       src={src}
       title={`${example.label} 미리보기`}
       loading="lazy"
+      sandbox="allow-forms allow-scripts"
     />
   );
 }

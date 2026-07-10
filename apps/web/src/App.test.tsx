@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { act } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 
 describe('App shell', () => {
@@ -10,6 +10,7 @@ describe('App shell', () => {
 
   afterEach(() => {
     window.location.hash = '';
+    vi.unstubAllGlobals();
   });
 
   it('초기 진입 시 랜딩 페이지의 hero 제목을 렌더링한다', () => {
@@ -45,5 +46,17 @@ describe('App shell', () => {
     });
 
     expect(screen.getByRole('heading', { level: 2, name: 'Select Shop' })).toBeInTheDocument();
+  });
+
+  it('배포된 예시를 부모 페이지와 분리된 sandbox iframe에서 연다', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
+    window.location.hash = '#/showcase/select-shop';
+
+    render(<App />);
+
+    expect(await screen.findByTitle('Select Shop 미리보기')).toHaveAttribute(
+      'sandbox',
+      'allow-forms allow-scripts',
+    );
   });
 });

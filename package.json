@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "pnpm --filter web dev",
     "build": "pnpm -r build",
-    "test": "pnpm -r test",
+    "test": "pnpm -r test && node .github/scripts/check-pages-workflow.mjs",
     "lint": "biome check .",
     "format": "biome format --write ."
   },
