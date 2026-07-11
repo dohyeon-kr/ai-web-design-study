@@ -1,6 +1,7 @@
 name: Deploy GitHub Pages
 
 on:
+  pull_request:
   push:
     branches:
       - main
@@ -8,11 +9,9 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -21,11 +20,12 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - name: Checkout main
+      - name: Checkout triggering revision
         uses: actions/checkout@v4
         with:
-          ref: main
           fetch-depth: 0
 
       - name: Setup pnpm
@@ -42,37 +42,37 @@ jobs:
       - name: Install dependencies (shell)
         run: pnpm install --frozen-lockfile
 
+      - name: Test shell and deployment invariants
+        run: pnpm test
+
       - name: Build shell
-        run: pnpm --dir apps/web exec vite build --base "${SITE_BASE}"
+        run: |
+          pnpm --dir apps/web exec tsc -b
+          pnpm --dir apps/web exec vite build --base "${SITE_BASE}"
 
       - name: Stage shell into site/
         run: |
           mkdir -p site
           cp -R apps/web/dist/. site/
 
-      # Each entry: "<slug>:<branch>" — slug matches embedPath in src/showcase/examples.ts
-      - name: Build example branches
+      # Each entry pins reviewed example code. The slug matches embedPath in examples.ts.
+      - name: Build pinned examples
         run: |
           set -euo pipefail
           entries=(
-            "select-shop:feature/select-shop-ui"
-            "slot-3:feature/slot-3-ui"
+            "select-shop:c792b0577f47bbc0e9cec228de61ec226e2999ad"
+            "slot-3:75a2447efb401c9fb7a4d0d47475cf0120eafa52"
           )
           for entry in "${entries[@]}"; do
             slug="${entry%%:*}"
-            branch="${entry#*:}"
-            echo "::group::Build ${branch} -> showcases/${slug}/"
+            commit="${entry#*:}"
+            echo "::group::Build ${commit} -> showcases/${slug}/"
 
-            if ! git ls-remote --exit-code --heads origin "${branch}" >/dev/null; then
-              echo "::warning::branch ${branch} not found on origin; skipping ${slug}"
-              echo "::endgroup::"
-              continue
-            fi
-
-            git fetch --depth=1 origin "${branch}:${branch}"
+            [[ "${commit}" =~ ^[0-9a-f]{40}$ ]]
+            git fetch --depth=1 origin "${commit}"
 
             wt="${RUNNER_TEMP}/wt-${slug}"
-            git worktree add "${wt}" "${branch}"
+            git worktree add --detach "${wt}" "${commit}"
 
             (
               cd "${wt}"
@@ -93,8 +93,13 @@ jobs:
           path: site
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
