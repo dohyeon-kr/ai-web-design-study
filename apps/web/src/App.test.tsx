@@ -11,6 +11,7 @@ describe('App shell', () => {
   afterEach(() => {
     window.location.hash = '';
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
   it('초기 진입 시 랜딩 페이지의 hero 제목을 렌더링한다', () => {
@@ -49,6 +50,7 @@ describe('App shell', () => {
   });
 
   it('배포된 예시를 부모 페이지와 분리된 sandbox iframe에서 연다', async () => {
+    vi.stubEnv('DEV', false);
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
     window.location.hash = '#/showcase/select-shop';
 
